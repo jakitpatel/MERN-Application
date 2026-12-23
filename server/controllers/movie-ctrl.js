@@ -1,125 +1,53 @@
-const Movie = require('../models/movie-model')
+"use strict";
 
-createMovie = (req, res) => {
-    const body = req.body
+function validateMovie(req) {
+  const body = req.body;
+  if (!body || typeof body !== "object" || Array.isArray(body) ||
+      Object.keys(body).some(key => !["name", "time", "rating"].includes(key))) return null;
+  const form = req.is("application/x-www-form-urlencoded");
+  const name = body.name;
+  const time = form && typeof body.time === "string" ? [body.time] : body.time;
+  const rating = form && typeof body.rating === "string" && body.rating.trim() !== ""
+    ? Number(body.rating) : body.rating;
+  if (typeof name !== "string" || !name.trim() || name.length > 200 ||
+      !Array.isArray(time) || time.length < 1 || time.length > 30 ||
+      !time.every(v => typeof v === "string" && v.trim() && v.length <= 100) ||
+      typeof rating !== "number" || !Number.isFinite(rating)) return null;
+  return { name: name.trim(), time: time.map(v => v.trim()), rating };
+}
+const notFound = res => res.status(404).json({ success: false, error: "Movie not found" });
+const invalid = res => res.status(400).json({ success: false, error: "Invalid movie data" });
 
-    if (!body) {
-        return res.status(400).json({
-            success: false,
-            error: 'You must provide a movie',
-        })
+module.exports = function createMovieController(Movie) {
+  return {
+    async createMovie(req, res) {
+      const data = validateMovie(req);
+      if (!data) return invalid(res);
+      const movie = await Movie.create(data);
+      res.status(201).json({ success: true, id: movie._id, message: "Movie created!" });
+    },
+    async updateMovie(req, res) {
+      const data = validateMovie(req);
+      if (!data) return invalid(res);
+      const movie = await Movie.findById(req.params.id);
+      if (!movie) return notFound(res);
+      Object.assign(movie, data);
+      await movie.save();
+      res.status(200).json({ success: true, id: movie._id, message: "Movie updated!" });
+    },
+    async deleteMovie(req, res) {
+      const movie = await Movie.findByIdAndDelete(req.params.id);
+      if (!movie) return notFound(res);
+      res.status(200).json({ success: true, data: movie });
+    },
+    async getMovieById(req, res) {
+      const movie = await Movie.findById(req.params.id);
+      if (!movie) return notFound(res);
+      res.status(200).json({ success: true, data: movie });
+    },
+    async getMovies(req, res) {
+      const movies = await Movie.find({});
+      res.status(200).json({ success: true, data: movies });
     }
-
-    const movie = new Movie(body)
-
-    if (!movie) {
-        return res.status(400).json({ success: false, error: err })
-    }
-
-    movie
-        .save()
-        .then(() => {
-            return res.status(201).json({
-                success: true,
-                id: movie._id,
-                message: 'Movie created!',
-            })
-        })
-        .catch(error => {
-            return res.status(400).json({
-                error,
-                message: 'Movie not created!',
-            })
-        })
-}
-
-updateMovie = async (req, res) => {
-    const body = req.body
-
-    if (!body) {
-        return res.status(400).json({
-            success: false,
-            error: 'You must provide a body to update',
-        })
-    }
-
-    Movie.findOne({ _id: req.params.id }, (err, movie) => {
-        if (err) {
-            return res.status(404).json({
-                err,
-                message: 'Movie not found!',
-            })
-        }
-        movie.name = body.name
-        movie.time = body.time
-        movie.rating = body.rating
-        movie
-            .save()
-            .then(() => {
-                return res.status(200).json({
-                    success: true,
-                    id: movie._id,
-                    message: 'Movie updated!',
-                })
-            })
-            .catch(error => {
-                return res.status(404).json({
-                    error,
-                    message: 'Movie not updated!',
-                })
-            })
-    })
-}
-
-deleteMovie = async (req, res) => {
-    await Movie.findOneAndDelete({ _id: req.params.id }, (err, movie) => {
-        if (err) {
-            return res.status(400).json({ success: false, error: err })
-        }
-
-        if (!movie) {
-            return res
-                .status(404)
-                .json({ success: false, error: `Movie not found` })
-        }
-
-        return res.status(200).json({ success: true, data: movie })
-    }).catch(err => console.log(err))
-}
-
-getMovieById = async (req, res) => {
-    await Movie.findOne({ _id: req.params.id }, (err, movie) => {
-        if (err) {
-            return res.status(400).json({ success: false, error: err })
-        }
-
-        if (!movie) {
-            return res
-                .status(404)
-                .json({ success: false, error: `Movie not found` })
-        }
-        return res.status(200).json({ success: true, data: movie })
-    }).catch(err => console.log(err))
-}
-
-getMovies = async (req, res) => {
-    await Movie.find({}, (err, movies) => {
-        if (err) {
-            return res.status(400).json({ success: false, error: err })
-        }
-        if (!movies.length) {
-            return res
-                .status(404)
-                .json({ success: false, error: `Movie not found` })
-        }
-        return res.status(200).json({ success: true, data: movies })
-    }).catch(err => console.log(err))
-}
-
-module.exports = {
-    createMovie,
-    updateMovie,
-    deleteMovie,
-    getMovies,
-    getMovieById
-}
+  };
+};
