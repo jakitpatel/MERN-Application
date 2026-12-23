@@ -1,45 +1,35 @@
-# movies-app
+# MERN-Application (movie API)
 
-# Introduction
+This repository currently contains the Express/Mongoose backend and a client Git pointer with no submodule URL or frontend files. Obtain the original frontend repository separately before attempting a frontend installation.
 
-This is repository is the result of the tutorial to develop your first MERN application and you can find it [here](https://medium.com/@samarony.barros/how-to-create-your-first-mern-mongodb-express-js-react-js-and-node-js-stack-7e8b20463e66)
+## Local development
 
-## What you should install?
+Use Node.js 24 LTS, npm, and a compatible supported MongoDB server (CI uses MongoDB 8).
 
-For this project, I decided to use the MERN (MongoDB, Express.js, React.js, and Node.js) technology.
-![mern](https://miro.medium.com/max/678/1*dqvlaszRLvoPmARpOlLN9A.png)
-
-Firstly, you should install
-
--   [Mongo](https://www.mongodb.com/) 4.0.4+
--   [ExpressJS](https://expressjs.com/) 4.16.3+
--   [ReactJS](https://reactjs.org/) 16.5.0+
--   [Node](https://nodejs.org/en/) 11.4.0+ (It's recommended to use 10.15.1 LTS)
-
-## Download
-
-You can download the folder on my [GitHub](https://github.com/jakitpatel/) or you can do this directly on [this link](https://github.com/jakitpatel/movies-app).
-
-If you have git installed on your PC, you just need do as follow:
-
-```
-$ git clone https://github.com/jakitpatel/movies-app.git
+```sh
+cd server
+npm ci
+npm start
 ```
 
-## Configuring App
+The API defaults to http://127.0.0.1:4000 and MongoDB database cinema. It preserves the original Mongoose model and users collection. Set HOST, PORT, MONGODB_URI and CORS_ORIGINS using environment variables or copy .env.example to .env and run node --env-file=.env index.js. Never commit credentials. This unauthenticated demo deliberately binds to loopback only; public or multi-user use needs authentication, authorization, HTTPS and abuse controls.
 
-If you have all the prerequisites installed you should verify if your MongoDB is up.
+## API
 
-```
-$ cd movies-app
-$ cd server
-$ yarn install
-$ nodemon index.js
+- GET /api/movies (empty collection returns 200 and an empty array)
+- POST /api/movie
+- GET /api/movie/:id
+- PUT /api/movie/:id
+- DELETE /api/movie/:id
+
+Create/update accepts name (string), time (array of strings), rating (finite number). Unknown fields are rejected. Simple URL-encoded forms remain supported. Malformed IDs return 400; missing movies return 404. Requests are limited to 16 KiB.
+
+## Tests
+
+```sh
+cd server
+npm test
+npm audit
 ```
 
-```
-$ cd movies-app
-$ cd client
-$ yarn install
-$ yarn start
-```
+Set MONGODB_TEST_URI to an isolated MongoDB test server to also run database integration tests. The tests create and drop a randomly named database. See SECURITY-AUDIT.md for the security review and limitations.

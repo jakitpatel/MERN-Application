@@ -1,13 +1,16 @@
 const mongoose = require("mongoose");
-const Schema = mongoose.Schema;
-
-const Movie = new Schema(
-  {
-    name: { type: String, required: true },
-    time: { type: [String], required: true },
-    rating: { type: Number, required: true }
+const schema = new mongoose.Schema({
+  name: { type: String, required: true, trim: true, maxlength: 200 },
+  time: {
+    type: [String], required: true,
+    validate: {
+      validator: values => Array.isArray(values) && values.length >= 1 && values.length <= 30 &&
+        values.every(v => typeof v === "string" && v.trim().length > 0 && v.length <= 100),
+      message: "Invalid movie times"
+    }
   },
-  { timestamps: true }
-);
+  rating: { type: Number, required: true, validate: Number.isFinite }
+}, { timestamps: true, strict: "throw" });
 
-module.exports = mongoose.model("users", Movie);
+// Keep the existing collection name so existing records remain accessible.
+module.exports = mongoose.model("users", schema);
